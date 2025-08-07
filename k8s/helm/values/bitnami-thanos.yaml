@@ -1,0 +1,131 @@
+existingObjstoreSecret: thanos-objectstorage
+
+# https://thanos.io/tip/components/query.md/
+query:
+  ingress:
+    enabled: true
+    hostname: thanos-192.168.0.100.nip.io
+    ingressClassName: nginx
+  # DNS Service Discovery (SD): https://thanos.io/tip/thanos/service-discovery.md/#dns-service-discovery
+  # existingSDConfigmap: thanos-storeapi-file-sd  # https://thanos.io/tip/thanos/service-discovery.md/#file-service-discovery
+  dnsDiscovery:  # Dynamic SD (all stores, sidecars etc will be discovered)
+    sidecarsService: "prometheus-operated"
+    sidecarsNamespace: "monitoring"
+    # instead of this section, also could be added:
+    # - dnssrv+_grpc._tcp.prometheus-operated.monitoring.svc.cluster.local:10901
+    # to stores: section
+  # stores:  # Static SD, this disabled because sidecarsService discovers all prometheus instances
+    # - prom-team1:80  # port needed for this format
+    # - dns+prom-team1:80  # port needed for this format
+    # - dnssrv+_grpc._tcp.prom-team1.monitoring.svc.cluster.local  # port NOT needed for this format
+  # extraFlags:
+  #   - --grpc-client-tls-secure
+  #   - --query.promql-engine=thanos
+  # replicaCount: 3
+  # replicaLabel: prometheus_replica
+  # podAntiAffinityPreset: hard
+  # pdb:
+  #   create: true
+
+# https://thanos.io/tip/components/query-frontend.md/
+queryFrontend:
+  enabled: false
+  # replicaCount: 2
+  # podAntiAffinityPreset: hard
+  # pdb:
+  #   create: true
+  # extraFlags:
+  #   - '--query-frontend.downstream-tripper-config="max_idle_conns_per_host": 100'
+  # config: |-
+  #   type: REDIS
+  #   config:
+  #     addr: 'redis:6379'
+
+# https://thanos.io/tip/components/compact.md/
+compactor:
+  # Defaults:
+  # --log.level=info
+  # --log.format=logfmt
+  # --http-address=0.0.0.0:10902
+  # --data-dir=/data
+  # --retention.resolution-raw=30d
+  # --retention.resolution-5m=30d
+  # --retention.resolution-1h=10y
+  # --consistency-delay=30m
+  # --objstore.config-file=/conf/objstore.yml
+  enabled: true
+  # retentionResolutionRaw: 90d
+  # retentionResolution5m: 180d
+  # retentionResolution1h: 2y
+
+# https://thanos.io/tip/components/store.md/
+storegateway:
+  # Defaults:
+  # - --log.level=info
+  # - --log.format=logfmt
+  # - --http-address=0.0.0.0:10902
+  # - --data-dir=/data
+  # - --retention.resolution-raw=30d
+  # - --retention.resolution-5m=30d
+  # - --retention.resolution-1h=10y
+  # - --consistency-delay=30m
+  # - --objstore.config-file=/conf/objstore.yml
+  enabled: true
+  # replicaCount: 2
+  # podAntiAffinityPreset: hard
+  # pdb:
+  #   create: true
+  # config: |-
+  #   type: REDIS
+  #   config:
+  #     addr: 'redis:6379'
+  #     cache_size: '1G'
+
+# https://thanos.io/tip/components/receive.md/
+receive:
+  enabled: true
+  tsdbRetention: 4h
+  resources:
+    requests:
+      memory: 1Gi
+    limits:
+      memory: 2Gi
+  # below is just sample, already configured by kube-stack
+  # config: |
+  #   type: RECEIVE
+  #   tsdb:
+  #     path: /var/thanos/receive
+  #     retention: 15d
+  #   label:
+  #     - name: receive_replica
+  #       value: $(NAME)
+  #   web:
+  #     http:
+  #       bind_address: 0.0.0.0
+  #       listen_address: 0.0.0.0:10902
+  #   remote_read:
+  #     - url: http://localhost:10901/api/v1/read
+  #   remote_write:
+  #     - url: http://localhost:10901/api/v1/write
+
+  # - --log.format=logfmt
+  # - --grpc-address=0.0.0.0:10901
+  # - --http-address=0.0.0.0:10902
+  # - --remote-write.address=0.0.0.0:19291
+  # - --objstore.config=$(OBJSTORE_CONFIG)
+  # - --tsdb.path=/var/thanos/receive
+  # - --label=replica="$(NAME)"
+  # - --label=receive="true"
+  # - --tsdb.retention=4h
+  # - --receive.local-endpoint=127.0.0.1:10901
+  # - --receive.hashrings-file=/var/lib/thanos-receive/hashrings.json
+
+# https://thanos.io/tip/components/rule.md/
+# https://thanos.io/tip/components/sidecar.md/
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: kube-prometheus-stack

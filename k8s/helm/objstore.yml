@@ -1,0 +1,11 @@
+type: S3  # https://thanos.io/tip/thanos/storage.md/#s3
+config:
+  endpoint: "minio.minio-operator.svc"  # s3.us-east-1.amazonaws.com
+  region: "us-east-1"
+  bucket: "thanos"
+  access_key: "8chpi9piPyYqk2oi8nXH"  # update this field from minio deployment
+  secret_key: "djMtdOO62bJg81vhPwoKWNLiGhkrPl9YZq8Ofj7s"  # update this field from minio deployment
+  insecure: true  # switch to plain insecure HTTP instead of HTTPS
+  signature_version2: false
+  trace:
+    enable: true

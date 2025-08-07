@@ -1,0 +1,69 @@
+alertmanager:
+  ingress:
+    enabled: true
+    hosts: ["alertmanager-192.168.0.100.nip.io"]
+
+grafana:
+  adminPassword: admin
+  ingress:
+    enabled: true
+    hosts: ["grafana-192.168.0.100.nip.io"]
+  sidecar:
+    dashboards:
+      multicluster:  # https://grafana.com/docs/grafana-cloud/monitor-infrastructure/kubernetes-monitoring/configuration/config-other-methods/helm-operator-migration/multi_cluster/
+        global:
+          enabled: true
+        etcd:
+          enabled: true
+
+prometheus:
+  ingress:
+    enabled: true
+    hosts: ["prometheus-192.168.0.100.nip.io"]
+
+  prometheusSpec:
+    # Disabling compaction is necessarily if user wishes to store long term metrics in the Object Store.
+    # If true, pass --storage.tsdb.max-block-duration=2h to prometheus.
+    # This is already done if using Thanos
+    # Compaction:
+    #   The initial two-hour blocks are eventually compacted into longer blocks in the background.
+    #   Compaction will create larger blocks containing data spanning up to 10% of the retention time, or 31 days, whichever is smaller.
+    disableCompaction: true
+    enableAdminAPI: true
+    externalLabels:
+      cluster: cluster_1
+      env: kind
+      region: az-baku
+      monitor: infrastructure
+      replica: A
+    # By default the Thanos sidecar sends data to the Object Store every 2 hours.
+    # Therefore the retention of Prometheus is recommended to not be lower than three times the min block duration, so 6 hours.
+    retention: 4h  # 15d is good, sidecar will store in local
+    # https://thanos.io/tip/components/sidecar.md/
+    thanos:
+      objectStorageConfig:
+        existingSecret:
+          name: thanos-objectstorage
+          key: objstore.yml
+
+    remoteWrite:
+      - url: http://bitnami-thanos-receive:19291/api/v1/receive  # 10908
+        queueConfig:
+          maxShards: 200
+          capacity: 2500
+
+  thanosService:
+    enabled: true
+
+  thanosServiceMonitor:
+    enabled: true
+
+  thanosIngress:
+    enabled: false
+    hosts: [thanos-gateway-192.168.0.100.nip.io]
+    paths: ["/"]
+    pathType: Prefix
+
+# https://thanos.io/tip/components/rule.md/
+thanosRuler:
+  enabled: false
